@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greenhouse tables configurator</title>
+<style>
+/* VOICE: a practical workshop tool, calm and exact, like a good supplier's configurator.
+   IDEA: a cutting sheet pinned beside the greenhouse bench: live model, live cut list, live price.
+   PICTURE: the two tables in the room, in 3D, with bags, plants, rails and the crank.
+   COLOUR and TYPE: greenhouse green field, aluminium greys, tomato red for the one result; system sans, tabular figures.
+   LAYOUT: model left and price right on wide screens; on phones title, model, price, controls, lists. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0f1712);--panel:light-dark(#ffffff,#16211a);--ink:light-dark(#17221b,#e4ece5);--mute:light-dark(#5b6b60,#9fb2a5);--line:light-dark(#dfe6df,#2a3a2f);--green:#1f5a34;--green2:light-dark(#e3efe5,#1d3324);--red:#d8342a;--view:light-dark(#dfe8e1,#0b120d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+header{background:var(--green);color:#f2f7f1;padding:18px max(4vw,16px) 16px}
+h1{margin:0;font-size:clamp(24px,3.4vw,36px);line-height:1.08;text-wrap:balance;font-weight:750}
+header p{margin:6px 0 0;color:#cfe3d2;max-width:70ch;font-size:15px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0;align-items:start}
+.stage{position:sticky;top:0;height:calc(100vh - 0px);max-height:900px;background:var(--view)}
+#view{position:absolute;inset:0}#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#views{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap}
+#views button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.nogl{position:absolute;inset:0;margin:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+.hint{position:absolute;right:12px;bottom:16px;font-size:13px;color:var(--mute)}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:18px 20px 28px}
+.price{border-bottom:1px solid var(--line);padding-bottom:14px}
+.price .lbl{font-size:14px;color:var(--mute)}
+#total{display:block;font-size:clamp(40px,5vw,52px);font-weight:800;line-height:1.05;color:var(--red);letter-spacing:-.01em}
+.price .sub{font-size:14px;color:var(--mute)}
+.price .sub b{color:var(--ink);font-weight:650}
+#groups{margin-top:12px;display:grid;gap:6px}
+.gr{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:14px}
+.gr b{text-align:right;font-weight:650;white-space:nowrap}
+.bar{height:8px;background:var(--green2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
+h2{font-size:17px;margin:20px 0 8px}
+fieldset{border:0;padding:0;margin:0 0 10px}
+legend{font-size:14px;color:var(--mute);margin-bottom:6px;padding:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg label{display:flex;gap:8px;align-items:center;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:15px;line-height:1.25}
+.seg label:has(input:checked){border-color:var(--green);background:var(--green2)}
+.seg input{width:20px;height:20px;accent-color:var(--green);flex:none;margin:0}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:4px 0 10px;font-size:15px}
+.sl output{font-weight:650;white-space:nowrap}
+.sl input{grid-column:1/-1;width:100%;height:32px;accent-color:var(--green);margin:0}
+.sl[hidden],.selrow[hidden]{display:none}
+.selrow{display:grid;gap:4px;font-size:15px;margin:2px 0 12px}
+select,button.act{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button.act{cursor:pointer}button.act.pri{background:var(--green);color:#fff;border-color:var(--green)}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
+dl div{background:var(--green2);border-radius:10px;padding:8px 10px}dt{font-size:13px;color:var(--mute)}dd{margin:0;font-weight:700;white-space:nowrap}
+#warn{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+#warn li{font-size:14px;padding:8px 10px;border-radius:8px;background:light-dark(#fff1e8,#3a2216);border-left:3px solid #e07b24}
+#warn li.ok{background:var(--green2);border-left-color:var(--green)}
+.lists{padding:clamp(20px,3vw,40px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:650;color:var(--mute);font-size:13px}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.sum td{font-weight:700;border-bottom:0}
+.est{font-size:12px;color:#b8641b;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:10px;max-width:70ch}
+.scroll{overflow-x:auto}
+@media(max-width:1000px){.top{grid-template-columns:minmax(0,1fr) 340px}.lists{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+ .top{grid-template-columns:minmax(0,1fr)}
+ .stage{position:relative;height:56vh;min-height:320px;max-height:none}
+ aside{border-left:0;border-top:1px solid var(--line);padding:16px}
+ .hint{display:none}
+ .price{position:sticky;top:0;z-index:2;background:var(--panel);margin:-16px -16px 0;padding:12px 16px;border-bottom:1px solid var(--line);box-shadow:0 6px 12px -10px rgba(0,0,0,.35)}
+ #total{font-size:40px}
+ #groups{display:none}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}.stack td:empty{display:none}.stack td.n{text-align:start}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>Greenhouse tables, priced as you shape them</h1>
+  <p>Two rolling 45 mm T-slot tables for a tomato greenhouse. Drag the sliders and the model, cut list and order total update together.</p>
+</header>
+<main>
+<div class="top">
+  <section class="stage" aria-label="3D model">
+    <div id="view"></div>
+    <div id="views" role="group" aria-label="Camera views">
+      <button data-v="iso">3D</button><button data-v="front">Side</button><button data-v="end">End</button><button data-v="top">Plan</button>
+    </div>
+    <div class="hint">Drag to orbit, pinch or scroll to zoom</div>
+  </section>
+  <aside>
+    <div class="price" aria-live="polite">
+      <span class="lbl">Both tables, ex VAT</span>
+      <span id="total">£0</span>
+      <span class="sub"><b id="totalvat">£0</b> inc VAT · supplier prices <b id="supplier">£0</b> · estimates <b id="est">£0</b></span>
+      <div id="groups"></div>
+    </div>
+    <h2>Height adjustment</h2>
+    <fieldset class="seg">
+      <label><input type="radio" name="lift" value="crank" checked> Crank lift (rack and pinion)</label>
+      <label><input type="radio" name="lift" value="pins"> Pins and stop bolts</label>
+    </fieldset>
+    <h2>Running gear</h2>
+    <fieldset class="seg">
+      <label><input type="radio" name="gear" value="rails" checked> Floor rails</label>
+      <label><input type="radio" name="gear" value="castors"> Castors</label>
+    </fieldset>
+    <h2>Sizes</h2>
+    <div id="sliders"></div>
+    <label class="selrow" id="row-rack">Steel rack source
+      <select id="rack"><option value="budget">Budget supplier, about £25 per m (estimate)</option><option value="rs">RS Components, £88.34 per m</option></select>
+    </label>
+    <div class="btns"><button class="act pri" id="copy">Copy order list</button><button class="act" id="export">Export 3D model</button><button class="act" id="reset">Reset sizes</button></div>
+    <dl id="facts"></dl>
+    <ul id="warn"></ul>
+  </aside>
+</div>
+  <section class="lists">
+    <div>
+      <h2>Cut list</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Profile</th><th>Part</th><th class="n">Length mm</th><th class="n">Qty</th><th class="n">Cost</th></tr></thead><tbody id="cut"></tbody></table></div>
+      <p class="note">Profile is priced per metre plus £0.99 per cut, from aluminium-profile.co.uk (December 2026). Lengths over 3,000 mm attract an extra handling charge that isn't included.</p>
+    </div>
+    <div>
+      <h2>Hardware and materials</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Group</th><th>Item</th><th class="n">Qty</th><th class="n">Each</th><th class="n">Cost</th></tr></thead><tbody id="hw"></tbody></table></div>
+      <p class="note">Items marked est. are estimates, not quotes. KJN publishes no load rating for the slot wheels, so confirm them before ordering. The room is 14 × 10 ft by default, with the door at the far end of one long wall.</p>
+    </div>
+  </section>
+</main>
+<script>
+/*BUNDLE*/
+</script>
+</body>
+</html>
